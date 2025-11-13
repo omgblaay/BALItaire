@@ -1,0 +1,79 @@
+/* Critical performance optimizations for Chrome dragging */
+
+/* Hardware acceleration for all draggable elements */
+.card-draggable {
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  perspective: 1000px;
+  /* Chrome-specific optimizations */
+  -webkit-transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  -webkit-perspective: 1000px;
+}
+
+/* Optimize drag layer for Chrome */
+.drag-layer {
+  pointer-events: none;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  /* Chrome-specific optimizations */
+  -webkit-transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+}
+
+/* Eliminate transitions during dragging for instant response */
+.dragging {
+  transition: none !important;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  /* Chrome-specific optimizations */
+  -webkit-transition: none !important;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Faster animations for better responsiveness */
+.card-animating {
+  transition: transform 0.05s ease-out !important;
+  /* Chrome-specific optimizations */
+  -webkit-transition: transform 0.05s ease-out !important;
+}
+
+/* Optimize drop zones for instant feedback */
+.drop-zone-active {
+  background-color: rgba(34, 197, 94, 0.1);
+  outline: 2px solid rgba(34, 197, 94, 0.5);
+  transition: background-color 0.05s ease, outline-color 0.05s ease;
+}
+
+.drop-zone-invalid {
+  background-color: rgba(239, 68, 68, 0.1);
+  outline: 2px solid rgba(239, 68, 68, 0.5);
+  transition: background-color 0.05s ease, outline-color 0.05s ease;
+}
+
+/* Chrome-specific touch optimizations */
+@media (hover: none) and (pointer: coarse) {
+  .card-draggable {
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* Disable animations for users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .card-animating,
+  .drop-zone-active,
+  .drop-zone-invalid {
+    transition: none !important;
+  }
+}
+
+/* Force GPU acceleration for Chrome */
+* {
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+}
