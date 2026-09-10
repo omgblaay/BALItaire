@@ -1,4 +1,4 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import { useDrop } from 'react-dnd';
 
 interface GameCard {
@@ -27,7 +27,7 @@ export function DropTarget({ onDrop, canDrop, children, className = '', style }:
     return canDrop;
   }, [canDrop]);
   
-  const [{ isOver, canDropHere }, drop] = useDrop({
+  const [, drop] = useDrop({
     accept: 'card',
     drop: (item: GameCard, monitor) => {
       // Fast path for invalid drops - return immediately
@@ -47,27 +47,11 @@ export function DropTarget({ onDrop, canDrop, children, className = '', style }:
       return;
     },
     canDrop: memoizedCanDrop,
-    collect: (monitor) => ({
-      isOver: monitor.isOver(),
-      canDropHere: monitor.canDrop(),
-    }),
   });
 
-  // Connect the drop ref
-  drop(dropRef);
-
-  // Simplified CSS class generation
-  const dropZoneClasses = useMemo(() => {
-    let classes = className;
-    
-    if (isOver && canDropHere) {
-      classes += ' drop-zone-active';
-    } else if (isOver) {
-      classes += ' drop-zone-invalid';
-    }
-    
-    return classes;
-  }, [isOver, canDropHere, className]);
+  useEffect(() => {
+    drop(dropRef);
+  }, [drop]);
 
   // Optimized base styles
   const baseStyles = useMemo(() => ({
@@ -80,7 +64,7 @@ export function DropTarget({ onDrop, canDrop, children, className = '', style }:
   return (
     <div
       ref={dropRef}
-      className={dropZoneClasses}
+      className={className}
       style={baseStyles}
     >
       {children}

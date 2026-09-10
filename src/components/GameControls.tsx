@@ -1,15 +1,12 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { Button } from "./ui/button";
 import {
   RefreshCw,
   Lightbulb,
   Undo,
-  Calendar,
-  Home,
   Pause,
   Play,
-  RotateCcw,
 } from "lucide-react";
 import {
   Dialog,
@@ -20,6 +17,7 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { GameSettings } from "./Settings";
+import { elapsedGameSeconds } from "../utils/gameTime";
 
 interface GameState {
   deck: any[];
@@ -33,7 +31,7 @@ interface GameState {
   tableau: any[][];
   moves: number;
   score: number;
-  startTime: number;
+  startTime: number | null;
   gameWon: boolean;
   endTime?: number;
 }
@@ -61,40 +59,29 @@ export function GameControls({
   gameSettings,
   gameScale = 1,
 }: GameControlsProps) {
-  const tableauWidth = useMemo(() => {
-    return (7 * 250 + 6 * 24) * gameScale; // 7 cards + 6 gaps
-  }, [gameScale]);
 
   const [showNewGameConfirm, setShowNewGameConfirm] =
     useState(false);
   const [gameTime, setGameTime] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
-  // Timer effect
   useEffect(() => {
-    if (
-      !gameSettings.showTimer ||
-      gameState.gameWon ||
-      isPaused
-    )
+    if (gameState.startTime === null) setIsPaused(false);
+  }, [gameState.startTime]);
+
+  // A fresh deal has no start time. Hints and idle time do not start the clock.
+  useEffect(() => {
+    if (gameState.startTime === null) {
+      setGameTime(0);
       return;
-
-    const interval = setInterval(() => {
-      const currentTime = gameState.endTime || Date.now();
-      const elapsed = Math.floor(
-        (currentTime - gameState.startTime) / 1000,
-      );
-      setGameTime(elapsed);
-    }, 1000);
-
+    }
+    if (isPaused) return;
+    const updateTime = () => setGameTime(elapsedGameSeconds(gameState.startTime, gameState.endTime));
+    updateTime();
+    if (!gameSettings.showTimer || gameState.gameWon) return;
+    const interval = setInterval(updateTime, 250);
     return () => clearInterval(interval);
-  }, [
-    gameState.startTime,
-    gameState.endTime,
-    gameState.gameWon,
-    gameSettings.showTimer,
-    isPaused,
-  ]);
+  }, [gameState.startTime, gameState.endTime, gameState.gameWon, gameSettings.showTimer, isPaused]);
 
   const formatTime = (seconds: number): string => {
     const minutes = Math.floor(seconds / 60);
@@ -121,114 +108,20 @@ export function GameControls({
 
   return (
     <>
-        <div className="bg-gradient-to-t from-[#232323] to-transparent pt-8 pb-6">
-          <div 
-            className="mx-auto flex flex-row justify-between"
-            style={{ width: `${tableauWidth}px` }}
-          >
-            {/* Stats row */}
-            
-            <div className="flex items-center justify-center gap-8 mb-4">
-              <Button
-                onClick={handleNewGameClick}
-                variant="outline"
-                size="sm"
-                className="border-white/20 text-white hover:bg-white/10 hover:border-white/40 transition-all duration-200"
-              >
-                {isDailyChallenge ? (
-                  <>
-                    <RotateCcw className="mr-2 h-4 w-4" />
-                    Reset
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw className="mr-2 h-4 w-4" />
-                    New Game
-                  </>
-                )}
-              </Button>
-              <div className="flex items-center gap-2 text-white/80">
-                <span className="text-sm font-medium">
-                  Moves:
-                </span>
-                <span className="text-lg font-mono">
-                  {gameState.moves}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 text-white/80">
-                <span className="text-sm font-medium">
-                  Score:
-                </span>
-                <span className="text-lg font-mono">
-                  {gameState.score}
-                </span>
-              </div>
-
-              {gameSettings.showTimer && (
-                <div className="flex items-center gap-2 text-white/80">
-                  <span className="text-sm font-medium">
-                    Time:
-                  </span>
-                  <span className="text-lg font-mono">
-                    {formatTime(gameTime)}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={togglePause}
-                    className="p-1 h-6 w-6 text-white/60 hover:text-white"
-                  >
-                    {isPaused ? (
-                      <Play className="h-3 w-3" />
-                    ) : (
-                      <Pause className="h-3 w-3" />
-                    )}
-                  </Button>
-                </div>
-              )}
-
-              {isDailyChallenge && (
-                <div className="flex items-center gap-2 text-purple-400">
-                  <Calendar className="h-4 w-4" />
-                  <span className="text-sm font-medium">
-                    Daily Challenge
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Controls row */}
-            <div className="flex items-center justify-center gap-3">
-              
-
-              <Button
-                onClick={onUndo}
-                disabled={!canUndo}
-                variant="outline"
-                size="sm"
-                className="border-gray/20 text-white hover:bg-gray/10 hover:border-gray/40 transition-all duration-200"
-              >
-                <Undo className="mr-2 h-4 w-4" />
-                Undo
-              </Button>
-
-              <Button
-                onClick={onHint}
-                variant="outline"
-                size="sm"
-                className={`border-white/20 text-white hover:bg-white/10 hover:border-white/40 transition-all duration-200 ${
-                  hintHighlight
-                    ? "bg-yellow-500/20 border-yellow-400/40"
-                    : ""
-                }`}
-              >
-                <Lightbulb className="mr-2 h-4 w-4" />
-                {hintHighlight ? "Clear Hint" : "Hint"}
-              </Button>
-            </div>
-          </div>
+      <aside className="game-console" aria-label="Game controls">
+        <div className="console-heading"><span className="pixel-eyebrow">{isDailyChallenge ? 'DAILY DEAL' : 'CLASSIC SOLITAIRE'}</span><h1>Klondike<span className="console-dot">.</span></h1><p>52 cards. Your next win.</p></div>
+        <div className="console-score"><span className="pixel-eyebrow">SCORE</span><strong>{String(gameState.score).padStart(4, "0")}</strong></div>
+        <div className="console-stats">
+          <div><span className="pixel-eyebrow">MOVES</span><strong>{String(gameState.moves).padStart(2, "0")}</strong></div>
+          {gameSettings.showTimer && <div><span className="pixel-eyebrow">TIME</span><strong>{formatTime(gameTime)}</strong></div>}
         </div>
+        <div className="console-actions">
+          <Button className="pixel-primary" onClick={handleNewGameClick}><RefreshCw size={16} />{isDailyChallenge ? "Restart deal" : "New game"}</Button>
+          <div className="console-tools"><Button variant="outline" onClick={onUndo} disabled={!canUndo}><Undo size={16} />Undo</Button><Button variant="outline" onClick={onHint} aria-pressed={!!hintHighlight}><Lightbulb size={16} />{hintHighlight ? "Clear hint" : "Hint"}</Button></div>
+          {gameSettings.showTimer && <Button variant="ghost" onClick={togglePause}><Pause size={16} />Pause game</Button>}
+        </div>
+        <div className="console-footer"><span className="status-pixel" />DRAW 1<span>♠ ♥ ♣ ♦</span></div>
+      </aside>
 
       {/* Pause overlay */}
       {isPaused && gameSettings.showTimer && (
@@ -241,7 +134,7 @@ export function GameControls({
           <motion.div
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-8 text-center"
+            className="pixel-modal p-8 text-center"
           >
             <Pause className="h-16 w-16 text-white mx-auto mb-4" />
             <h2 className="text-2xl font-bold text-white mb-2">

@@ -8,13 +8,13 @@ import { Header } from './components/Header';
 import { Settings, GameSettings } from './components/Settings';
 import { TestDrag } from './components/TestDrag';
 import { VictoryDialog } from './components/VictoryDialog';
+import { Toaster } from 'sonner';
 
 function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [currentView, setCurrentView] = useState('game'); // 'game', 'dashboard', 'challenges', 'settings'
   const [gameSettings, setGameSettings] = useState<GameSettings>({
-    wasteDisplayMode: '3',
     showTimer: true,
     autoMoveToFoundation: true
   });
@@ -253,6 +253,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#232323]">
+      <Toaster theme="dark" />
       <Header 
         user={user} 
         currentView={currentView} 

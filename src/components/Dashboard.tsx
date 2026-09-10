@@ -173,10 +173,21 @@ export function Dashboard({ user }: DashboardProps) {
     );
   }
 
+  return <DashboardContent user={user} playerStats={playerStats} globalLeaderboard={globalLeaderboard} dailyLeaderboard={dailyLeaderboard} recentGames={recentGames} fetchDashboardData={fetchDashboardData} />;
+}
+
+export function DashboardContent({ user, playerStats, globalLeaderboard, dailyLeaderboard, recentGames, fetchDashboardData }: {
+  user: any; playerStats: PlayerStats | null; globalLeaderboard: LeaderboardEntry[]; dailyLeaderboard: DailyLeaderboardEntry[]; recentGames: RecentGame[]; fetchDashboardData: () => void;
+}) {
+  const formatTime = (seconds: number | string | undefined | null) => {
+    if (seconds == null || !Number.isFinite(Number(seconds))) return '--:--';
+    const value = Math.floor(Number(seconds));
+    return `${Math.floor(value / 60).toString().padStart(2, '0')}:${(value % 60).toString().padStart(2, '0')}`;
+  };
   return (
-    <div className="max-w-7xl mx-auto p-4 space-y-6">
+    <div className="pixel-page space-y-6">
       {/* Welcome Header */}
-      <div className="bg-gradient-to-r from-blue-600/20 to-purple-600/20 rounded-xl p-6 border border-white/10">
+      <div className="records-welcome">
         <div className="flex items-center gap-4">
           <Avatar className="h-16 w-16">
             <AvatarFallback className="bg-white/20 text-white text-xl">
@@ -184,7 +195,7 @@ export function Dashboard({ user }: DashboardProps) {
             </AvatarFallback>
           </Avatar>
           <div>
-            <h1 className="text-2xl font-bold text-white">Welcome back!</h1>
+            <h1 className="text-2xl font-bold text-white">The record room.</h1>
             <p className="text-white/70">{user.email}</p>
           </div>
           <div className="ml-auto">
@@ -253,13 +264,13 @@ export function Dashboard({ user }: DashboardProps) {
       <Tabs defaultValue="leaderboards" className="w-full">
         <TabsList className="grid w-full grid-cols-3 bg-white/10 border-white/20">
           <TabsTrigger value="leaderboards" className="text-white data-[state=active]:bg-white/20">
-            🏆 Leaderboards
+            Leaderboards
           </TabsTrigger>
           <TabsTrigger value="achievements" className="text-white data-[state=active]:bg-white/20">
-            🎖️ Achievements
+            Achievements
           </TabsTrigger>
           <TabsTrigger value="recent" className="text-white data-[state=active]:bg-white/20">
-            📊 Recent Games
+            Recent games
           </TabsTrigger>
         </TabsList>
 

@@ -2773,9 +2773,7 @@
   }
 }
 
-* {
-  transform: translateZ(0);
-}
+/* GPU transforms are scoped to cards and the drag layer. */
 
 :root {
   --font-size: 14px;
@@ -2817,13 +2815,13 @@
   --sidebar-border: oklch(.922 0 0);
   --sidebar-ring: oklch(.708 0 0);
   --game-scale: 1;
-  --card-width: 250px;
+  --card-width: 280px;
   --card-height: 380px;
   --card-gap: 24px;
   --column-gap: 66px;
   --card-overlap: 330px;
-  --card-border: 8px;
-  --card-radius: 42px;
+  --card-border: 0px;
+  --card-radius: 14px;
   --font-size-large: 421.429px;
   --font-size-medium: 51.4286px;
   --suit-size: 36px;
@@ -2905,7 +2903,6 @@
   z-index: 1000;
   will-change: transform;
   backface-visibility: hidden;
-  filter: drop-shadow(0 8px 24px #0006);
   transform: rotate(3deg)scale(1.05);
   cursor: grabbing !important;
 }
@@ -3482,13 +3479,13 @@ html {
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --game-scale: 1;
-  --card-width: 250px;
+  --card-width: 280px;
   --card-height: 380px;
   --card-gap: 24px;
   --column-gap: 66px;
   --card-overlap: 330px;
-  --card-border: 8px;
-  --card-radius: 42px;
+  --card-border: 0px;
+  --card-radius: 14px;
   --font-size-large: 421.429px;
   --font-size-medium: 51.4286px;
   --suit-size: 36px;
@@ -3566,7 +3563,6 @@ html {
   cursor: grabbing !important;
   will-change: transform;
   backface-visibility: hidden;
-  filter: drop-shadow(0px 8px 24px rgba(0, 0, 0, 0.4));
 }
 .drop-zone-active {
   background-color: rgba(76, 175, 80, 0.15);

@@ -42,13 +42,13 @@
 
   /* Game scaling variables */
   --game-scale: 1;
-  --card-width: 250px;
+  --card-width: 280px;
   --card-height: 380px;
   --card-gap: 24px;
   --column-gap: 66px;
   --card-overlap: 330px;
-  --card-border: 8px;
-  --card-radius: 42px;
+  --card-border: 0px;
+  --card-radius: 14px;
   --font-size-large: 421.429px;
   --font-size-medium: 51.4286px;
   --suit-size: 36px;
@@ -198,7 +198,6 @@
   cursor: grabbing !important;
   will-change: transform;
   backface-visibility: hidden;
-  filter: drop-shadow(0px 8px 24px rgba(0, 0, 0, 0.4));
 }
 
 /* Drop zone styles - Use outline instead of border to prevent layout shift */

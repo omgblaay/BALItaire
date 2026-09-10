@@ -19,6 +19,8 @@ import {
   TabsTrigger,
 } from "./ui/tabs";
 
+import { PixelCardArt } from "./PixelCardArt";
+
 export function AuthComponent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -187,18 +189,19 @@ export function AuthComponent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#232323] flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl text-white mb-2">
-            giga pussjans
-          </h1>
-        </div>
-
+    <div className="auth-layout">
+      <section className="auth-story">
+        <span className="auth-kicker">♠ Balitaire</span>
+        <h1>A classic hand.<br /><span>A fresh shuffle.</span></h1>
+        <p>Settle in. Stack the suits. Find your rhythm.<br />Your next great game starts with one card.</p>
+        <div className="auth-deck" aria-hidden="true"><div><PixelCardArt faceUp={false} /></div><div><PixelCardArt suit="hearts" rank="K" /></div><div><PixelCardArt suit="spades" rank="A" /></div></div>
+        <span className="pixel-eyebrow">CLASSIC SOLITAIRE · DAILY CHALLENGES</span>
+      </section>
+      <div className="auth-form">
         <Card className="bg-white/10 backdrop-blur-sm border-white/20">
           <CardHeader>
             <CardTitle className="text-center text-white">
-              Welcome
+              Take a seat.
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -226,6 +229,8 @@ export function AuthComponent() {
                   <Input
                     type="email"
                     placeholder="Email"
+                    aria-label="Email"
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -234,6 +239,7 @@ export function AuthComponent() {
                   <Input
                     type="password"
                     placeholder="Password"
+                    aria-label="Password"
                     value={password}
                     onChange={(e) =>
                       setPassword(e.target.value)
@@ -259,6 +265,7 @@ export function AuthComponent() {
                   <Input
                     type="text"
                     placeholder="Display Name"
+                    aria-label="Display name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
@@ -267,6 +274,8 @@ export function AuthComponent() {
                   <Input
                     type="email"
                     placeholder="Email"
+                    aria-label="Email"
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -275,6 +284,7 @@ export function AuthComponent() {
                   <Input
                     type="password"
                     placeholder="Password"
+                    aria-label="Password"
                     value={password}
                     onChange={(e) =>
                       setPassword(e.target.value)

@@ -67,36 +67,11 @@ export function CardStack({ cards, stackType, suit, columnIndex, onCardDrop }: C
   }
 
   if (stackType === 'waste') {
-    // Show only the top 3 cards with proper staggered offset for 3-card mode
-    const visibleCards = cards.slice(-3);
-    const baseWidth = 80; // Base card width in the current scale
-    const cardOffset = 24; // Spacing between cards for better visibility
-    const totalWidth = baseWidth + (visibleCards.length - 1) * cardOffset;
-    
+    const topCard = cards[cards.length - 1];
+
     return (
-      <div 
-        className="relative" 
-        style={{ 
-          width: `${totalWidth}px`, 
-          height: '112px' // Standard card height at this scale
-        }}
-      >
-        {visibleCards.map((card, index) => (
-          <div
-            key={card.id}
-            className="absolute transition-all duration-200 hover:translate-y-[-2px]"
-            style={{
-              left: `${index * cardOffset}px`,
-              top: '0px',
-              zIndex: index + 10,
-            }}
-          >
-            <PlayingCard
-              card={card}
-              isDraggable={index === visibleCards.length - 1}
-            />
-          </div>
-        ))}
+      <div className="relative" style={{ width: '80px', height: '112px' }}>
+        <PlayingCard card={topCard} isDraggable />
       </div>
     );
   }

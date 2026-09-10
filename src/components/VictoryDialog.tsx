@@ -75,7 +75,7 @@ export function VictoryDialog({
               duration: 0.5,
               bounce: 0.3,
             }}
-            className="bg-gradient-to-br from-[#2a2a2a] to-[#1a1a1a] border border-white/20 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl"
+            className="pixel-modal p-8 max-w-md w-full text-center"
           >
             {/* Celebration Animation */}
             <motion.div
@@ -119,7 +119,7 @@ export function VictoryDialog({
               transition={{ delay: 0.3 }}
             >
               <h1 className="text-3xl font-bold text-white mb-2">
-                🎉 Congratulations!
+                A winning hand!
               </h1>
               <p
                 className={`text-xl font-semibold mb-4 ${performance.color}`}
@@ -177,7 +177,7 @@ export function VictoryDialog({
             >
               <Button
                 onClick={onNewGame}
-                className="w-full border border-gray-400 text-lg text-white hover:bg-gray-100/10 hover:border-gray-400/40 py-5 rounded-xl transition-all duration-200"
+                className="pixel-primary w-full border border-gray-400 text-lg text-white hover:bg-gray-100/10 hover:border-gray-400/40 py-5 rounded-xl transition-all duration-200"
               >
                 {gameStats.isDailyChallenge
                   ? "Play Again"

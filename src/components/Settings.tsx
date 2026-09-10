@@ -3,13 +3,11 @@ import { Button } from './ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { Switch } from './ui/switch';
 import { Label } from './ui/label';
-import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Separator } from './ui/separator';
 import { Save, RotateCcw, Settings as SettingsIcon } from 'lucide-react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 
 export interface GameSettings {
-  wasteDisplayMode: '1' | '3'; // Show 1 or 3 cards in waste pile
   showTimer: boolean; // Whether to show and calculate game timer
   autoMoveToFoundation: boolean; // Auto-move cards to foundation when possible
 }
@@ -19,7 +17,6 @@ interface SettingsProps {
 }
 
 const defaultSettings: GameSettings = {
-  wasteDisplayMode: '3',
   showTimer: true,
   autoMoveToFoundation: true
 };
@@ -73,7 +70,8 @@ export function Settings({ onSettingsChange }: SettingsProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#232323] p-6">
+    <div className="pixel-page settings-page">
+      <div className="page-heading"><span className="pixel-eyebrow">MAKE YOURSELF AT HOME</span><h1>Your table. Your rules.</h1><p>Fine-tune your next hand.</p></div>
       <div className="max-w-2xl mx-auto">
 
 
@@ -81,77 +79,6 @@ export function Settings({ onSettingsChange }: SettingsProps) {
           
           
           <CardContent className="space-y-8">
-            {/* Waste Display Mode */}
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <Label className="text-white text-base mt-6">Waste Pile Display</Label>
-                <p className="text-gray-300 text-sm">
-                  Choose how many cards are visible when you click the deck
-                </p>
-              </div>
-              
-              <RadioGroup
-                value={settings.wasteDisplayMode}
-                onValueChange={(value: '1' | '3') => updateSetting('wasteDisplayMode', value)}
-                className="flex gap-4 mt-3 pt-3"
-              >
-                <div 
-                  className={`flex-1 flex items-center space-x-3 p-3 rounded-lg border cursor-pointer transition-all duration-200 hover:bg-white/5 ${
-                    settings.wasteDisplayMode === '1' 
-                      ? 'border-white bg-white/5' 
-                      : 'border-gray-400 bg-transparent'
-                  }`}
-                  onClick={() => updateSetting('wasteDisplayMode', '1')}
-                >
-                  <RadioGroupItem 
-                    value="1" 
-                    id="waste-1" 
-                    onClick={(e) => e.stopPropagation()} 
-                    className={`w-5 h-5 [&>*]:!h-5 [&>*]:!w-5 [&>*>*]:!size-2 [&>*>*]:!top-1/2 [&>*>*]:!left-1/2 [&>*>*]:!-translate-x-1/2 [&>*>*]:!-translate-y-1/2 ${
-                      settings.wasteDisplayMode === '1'
-                        ? 'border-white text-white [&>*>*]:fill-white'
-                        : 'border-gray-400 text-gray-400 [&>*>*]:fill-gray-400'
-                    }`}
-                  />
-                  <Label htmlFor="waste-1" className="text-white cursor-pointer text-sm">
-                    Show 1 card (Easy mode)
-                  </Label>
-                </div>
-                <div 
-                  className={`flex-1 flex items-center space-x-3 p-3 rounded-lg border cursor-pointer transition-all duration-200 hover:bg-white/5 ${
-                    settings.wasteDisplayMode === '3' 
-                      ? 'border-white bg-white/5' 
-                      : 'border-gray-400 bg-transparent'
-                  }`}
-                  onClick={() => updateSetting('wasteDisplayMode', '3')}
-                >
-                  <RadioGroupItem 
-                    value="3" 
-                    id="waste-3" 
-                    onClick={(e) => e.stopPropagation()} 
-                    className={`w-5 h-5 [&>*]:!h-5 [&>*]:!w-5 [&>*>*]:!size-2 [&>*>*]:!top-1/2 [&>*>*]:!left-1/2 [&>*>*]:!-translate-x-1/2 [&>*>*]:!-translate-y-1/2 ${
-                      settings.wasteDisplayMode === '3'
-                        ? 'border-white text-white [&>*>*]:fill-white'
-                        : 'border-gray-400 text-gray-400 [&>*>*]:fill-gray-400'
-                    }`}
-                  />
-                  <Label htmlFor="waste-3" className="text-white cursor-pointer text-sm">
-                    Show 3 cards (Standard mode)
-                  </Label>
-                </div>
-              </RadioGroup>
-              
-              <div className="bg-gray-500/10 rounded-lg p-4">
-                <p className="text-gray-300 text-sm">
-                  <strong>1 card:</strong> Only the top card is visible and playable (easier gameplay)
-                  <br />
-                  <strong>3 cards:</strong> Up to 3 cards are visible but only the top card is playable (traditional solitaire)
-                </p>
-              </div>
-            </div>
-
-            <Separator className="bg-white/10" />
-
             {/* Timer Settings */}
             <div className="space-y-4">
               <div className="space-y-1">

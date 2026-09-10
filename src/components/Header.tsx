@@ -1,15 +1,6 @@
-import React from "react";
-import { Button } from "./ui/button";
-import { Badge } from "./ui/badge";
-import { Avatar, AvatarFallback } from "./ui/avatar";
-import {
-  LogOut,
-  User,
-  Trophy,
-  Calendar,
-  Home,
-  Settings,
-} from "lucide-react";
+import React from 'react';
+import { Button } from './ui/button';
+import { LogOut, Trophy, Calendar, Settings, Spade } from 'lucide-react';
 
 interface HeaderProps {
   user: any;
@@ -18,117 +9,21 @@ interface HeaderProps {
   onSignOut: () => void;
 }
 
-export function Header({
-  user,
-  currentView,
-  setCurrentView,
-  onSignOut,
-}: HeaderProps) {
-  return (
-    <div className="bg-black/20 backdrop-blur-sm border-b border-white/10">
-      <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-6">
-          <h1 className="text-2xl text-white">
-            Giga solitaire es
-          </h1>
-
-          <nav className="flex items-center gap-2">
-            <Button
-              variant={
-                currentView === "game" ? "secondary" : "ghost"
-              }
-              size="sm"
-              onClick={() => setCurrentView("game")}
-              className={
-                currentView === "game"
-                  ? ""
-                  : "text-white hover:bg-white/20 border-0"
-              }
-            >
-              <Home className="w-4 h-4 mr-2" />
-              Play
-            </Button>
-
-            <Button
-              variant={
-                currentView === "challenges"
-                  ? "secondary"
-                  : "ghost"
-              }
-              size="sm"
-              onClick={() => setCurrentView("challenges")}
-              className={
-                currentView === "challenges"
-                  ? ""
-                  : "text-white hover:bg-white/20 border-0"
-              }
-            >
-              <Calendar className="w-4 h-4 mr-2" />
-              Daily Challenge
-            </Button>
-
-            <Button
-              variant={
-                currentView === "dashboard"
-                  ? "secondary"
-                  : "ghost"
-              }
-              size="sm"
-              onClick={() => setCurrentView("dashboard")}
-              className={
-                currentView === "dashboard"
-                  ? ""
-                  : "text-white hover:bg-white/20 border-0"
-              }
-            >
-              <Trophy className="w-4 h-4 mr-2" />
-              Leaderboard
-            </Button>
-
-            <Button
-              variant={
-                currentView === "settings"
-                  ? "secondary"
-                  : "ghost"
-              }
-              size="sm"
-              onClick={() => setCurrentView("settings")}
-              className={
-                currentView === "settings"
-                  ? ""
-                  : "text-white hover:bg-white/20 border-0"
-              }
-            >
-              <Settings className="w-4 h-4 mr-2" />
-              Settings
-            </Button>
-          </nav>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-3 text-white">
-            <Avatar className="w-8 h-8">
-              <AvatarFallback className="bg-white/20 text-white">
-                {user?.user_metadata?.name?.[0]?.toUpperCase() ||
-                  user?.email?.[0]?.toUpperCase() ||
-                  "U"}
-              </AvatarFallback>
-            </Avatar>
-            <span className="text-sm">
-              {user?.user_metadata?.name || user?.email}
-            </span>
-          </div>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onSignOut}
-            className="text-white hover:bg-white/20 border-0"
-          >
-            <LogOut className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
+export function Header({ user, currentView, setCurrentView, onSignOut }: HeaderProps) {
+  const links = [
+    { id: 'game', name: 'Play', icon: Spade },
+    { id: 'challenges', name: 'Daily', icon: Calendar },
+    { id: 'dashboard', name: 'Records', icon: Trophy },
+    { id: 'settings', name: 'Settings', icon: Settings },
+  ];
+  const name = user?.user_metadata?.name || user?.email || 'Player';
+  return <header className="arcade-header">
+    <button className="arcade-brand" onClick={() => setCurrentView('game')} aria-label="Balitaire home">
+      <span className="brand-mark">♠</span><span>Bali<span className="brand-accent">taire</span><small>ONE MORE HAND.</small></span>
+    </button>
+    <nav className="arcade-nav" aria-label="Main navigation">
+      {links.map(({ id, name, icon: Icon }) => <Button key={id} variant="ghost" aria-current={currentView === id ? 'page' : undefined} onClick={() => setCurrentView(id)}><Icon size={15} />{name}</Button>)}
+    </nav>
+    <div className="arcade-player"><span className="player-avatar">{name[0].toUpperCase()}</span><span className="player-name">{name}</span><Button variant="ghost" size="icon" onClick={onSignOut} aria-label="Sign out"><LogOut size={16} /></Button></div>
+  </header>;
 }

@@ -10,6 +10,7 @@ import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { motion, AnimatePresence } from "motion/react";
 import { PlayingCard } from "./PlayingCard";
+import { PixelCardArt } from "./PixelCardArt";
 import { DropTarget } from "./DropTarget";
 import { GameControls } from "./GameControls";
 import { DragLayer } from "./DragLayer";
@@ -19,7 +20,9 @@ import {
   publicAnonKey,
 } from "../utils/supabase/info";
 import { GameSettings } from "./Settings";
-import "./performance.css";
+import "../styles/performance.css";
+import { elapsedGameSeconds } from "../utils/gameTime";
+import { CARD_WIDTH, CARD_HEIGHT, tableauOffset } from "../utils/cardLayout";
 
 interface SolitaireGameProps {
   user: any;
@@ -49,7 +52,7 @@ interface GameState {
   tableau: GameCard[][];
   moves: number;
   score: number;
-  startTime: number;
+  startTime: number | null;
   gameWon: boolean;
   endTime?: number;
 }
@@ -225,24 +228,24 @@ const TableauColumn = memo(
         canDrop={() => true}
         className="relative shrink-0"
         style={{
-          width: `calc(${250 * gameScale}px)`,
-          minHeight: `calc(${380 * gameScale}px)`,
+          width: `calc(${CARD_WIDTH * gameScale}px)`,
+          minHeight: `calc(${CARD_HEIGHT * gameScale}px)`,
         }}
       >
         <div className="relative w-full">
           {column.length === 0 ? (
             <div
-              className="bg-gradient-to-b from-[#ffffff] from-[35.259%] opacity-[0.12] shrink-0 to-[#d7d7d7]"
+              className="pixel-card-slot"
               style={{
-                width: `calc(${250 * gameScale}px)`,
-                height: `calc(${380 * gameScale}px)`,
-                borderRadius: `calc(${42 * gameScale}px)`,
+                width: `calc(${CARD_WIDTH * gameScale}px)`,
+                height: `calc(${CARD_HEIGHT * gameScale}px)`,
+                borderRadius: `calc(${14 * gameScale}px)`,
               }}
             />
           ) : (
             column.map((card, cardIndex) => {
               const isLast = cardIndex === column.length - 1;
-              const cardOffset = cardIndex * (64 * gameScale);
+              const cardOffset = tableauOffset(column, cardIndex) * gameScale;
               const isAnimating = autoMoveAnimations.has(
                 card.id,
               );
@@ -274,7 +277,7 @@ const TableauColumn = memo(
                     isAnimating={animatingCards.has(card.id)}
                     getCardStack={getCardStack}
                     onClick={
-                      card.faceUp && !isAnimating
+                      isLast && card.faceUp && !isAnimating
                         ? () => handleCardClick(card)
                         : undefined
                     }
@@ -301,7 +304,6 @@ export function SolitaireGame({
   user,
   isDailyChallenge = false,
   gameSettings = {
-    wasteDisplayMode: "1",
     showTimer: true,
     autoMoveToFoundation: true,
   },
@@ -321,7 +323,7 @@ export function SolitaireGame({
       .map(() => [] as GameCard[]),
     moves: 0,
     score: 0,
-    startTime: Date.now(),
+    startTime: null,
     gameWon: false,
   });
 
@@ -336,7 +338,7 @@ export function SolitaireGame({
   );
   const [gameScale, setGameScale] = useState(1);
   const tableauWidth = useMemo(
-    () => (7 * 250 + 6 * 24) * gameScale,
+    () => (7 * CARD_WIDTH + 6 * 24) * gameScale,
     [gameScale],
   );
 
@@ -397,7 +399,8 @@ export function SolitaireGame({
   const handleUndo = useCallback(() => {
     if (gameHistory.length === 0 || isAutoFinishing) return;
     const prev = gameHistory[gameHistory.length - 1];
-    setGameState(prev);
+    // Undo restores the cards and score, but never restarts an active clock.
+    setGameState(current => ({ ...prev, startTime: current.startTime }));
     setGameHistory((h) => h.slice(0, -1));
     setHintHighlight(null);
   }, [gameHistory, isAutoFinishing]);
@@ -638,6 +641,7 @@ export function SolitaireGame({
               ],
             } as GameState["foundations"];
             ns.moves = prev.moves + 1;
+            ns.startTime = prev.startTime ?? Date.now();
             ns.score = prev.score + 10;
             setTimeout(() => step(ns), 0);
             return ns;
@@ -775,17 +779,13 @@ export function SolitaireGame({
   };
 
   const calculateScale = useCallback(() => {
-    const availableHeight = window.innerHeight * 0.9 - 120;
-    const availableWidth = Math.min(
-      window.innerWidth * 0.9,
-      1700,
-    );
-    const originalGameHeight = 380 + 66 + 380 + 19 * 30;
-    const originalGameWidth = 250 * 7 + 24 * 6 + 69 * 2;
-    const heightScale = availableHeight / originalGameHeight;
-    const widthScale = availableWidth / originalGameWidth;
-    const scale = Math.min(heightScale, widthScale, 1);
-    return Math.max(scale, 0.25);
+    const viewportWidth = document.documentElement.clientWidth;
+    const desktop = viewportWidth > 800;
+    const availableWidth = desktop ? Math.min(viewportWidth - 332, 1400) : viewportWidth - 32;
+    const availableHeight = window.innerHeight - (desktop ? 190 : 340);
+    const widthScale = availableWidth / (CARD_WIDTH * 7 + 24 * 6);
+    const heightScale = Math.max(availableHeight, 440) / 1160;
+    return Math.min(widthScale, heightScale, 0.8);
   }, []);
 
   useEffect(() => {
@@ -831,7 +831,7 @@ export function SolitaireGame({
       tableau,
       moves: 0,
       score: 0,
-      startTime: Date.now(),
+      startTime: null,
       gameWon: false,
     };
     setGameState(newState);
@@ -869,7 +869,7 @@ export function SolitaireGame({
           ),
           moves: 0,
           score: 0,
-          startTime: Date.now(),
+          startTime: null,
           gameWon: false,
         };
         setGameState(newState);
@@ -912,10 +912,9 @@ export function SolitaireGame({
   }, [gameState.foundations, gameState.gameWon]);
 
   const saveGameResult = async (won: boolean) => {
+    if (!user?.id) return;
     try {
-      const time = Math.floor(
-        (Date.now() - gameState.startTime) / 1000,
-      );
+      const time = elapsedGameSeconds(gameState.startTime, gameState.endTime);
       const response = await fetch(
         `https://${projectId}.supabase.co/functions/v1/make-server-e406d9b9/game-result`,
         {
@@ -950,7 +949,7 @@ export function SolitaireGame({
   };
 
   const dealFromDeck = () => {
-    if (gameState.gameWon || isAutoFinishing) return;
+    if (gameState.gameWon || isAutoFinishing || (!gameState.deck.length && !gameState.waste.length)) return;
     saveToHistory(gameState);
     setGameState((prev) => {
       const ns = deepCloneGameState(prev);
@@ -960,11 +959,9 @@ export function SolitaireGame({
           .map((c) => ({ ...c, faceUp: false }));
         ns.waste = [];
         ns.moves = prev.moves + 1;
+        ns.startTime = prev.startTime ?? Date.now();
       } else {
-        const n = Math.min(
-          gameSettings.wasteDisplayMode === "1" ? 1 : 3,
-          ns.deck.length,
-        );
+        const n = Math.min(1, ns.deck.length);
         for (let i = 0; i < n; i++) {
           const card = ns.deck.pop();
           if (card) {
@@ -973,16 +970,36 @@ export function SolitaireGame({
           }
         }
         ns.moves = prev.moves + 1;
+        ns.startTime = prev.startTime ?? Date.now();
       }
       return ns;
     });
   };
 
+  const isCardExposed = useCallback((cardId: string): boolean => {
+    const s = latestStateRef.current;
+    const wasteTop = s.waste[s.waste.length - 1];
+    if (wasteTop?.id === cardId) return true;
+
+    for (const column of s.tableau) {
+      const top = column[column.length - 1];
+      if (top?.id === cardId && top.faceUp) return true;
+    }
+
+    for (const pile of Object.values(s.foundations)) {
+      const top = pile[pile.length - 1];
+      if (top?.id === cardId) return true;
+    }
+
+    return false;
+  }, []);
+
   // === Important performance fix: memoize these so DropTargets don't recompute during hover ===
   const canMoveToFoundation = useCallback(
     (card: GameCard, suit: string): boolean => {
-      if (!card?.suit || card.suit !== (suit as any))
+      if (!card?.id || !card?.suit || card.suit !== (suit as any))
         return false;
+      if (!isCardExposed(card.id)) return false;
       const foundation = latestStateRef.current.foundations[
         suit as keyof GameState["foundations"]
       ] as GameCard[] | undefined;
@@ -991,7 +1008,7 @@ export function SolitaireGame({
       const top = foundation[foundation.length - 1];
       return !!top && card.value === top.value + 1;
     },
-    [],
+    [isCardExposed],
   );
 
   const canMoveToTableau = useCallback(
@@ -1160,7 +1177,7 @@ export function SolitaireGame({
         const colIndex = loc.index!;
         const column = ns.tableau[colIndex];
         const idx = column.findIndex((c) => c.id === card.id);
-        if (idx >= 0 && column[idx].faceUp) {
+        if (idx === column.length - 1 && column[idx].faceUp) {
           toMove = { ...column[idx] };
           const newCol = column.slice(0, idx);
           if (
@@ -1180,6 +1197,7 @@ export function SolitaireGame({
         toMove,
       );
       ns.moves = prev.moves + 1;
+      ns.startTime = prev.startTime ?? Date.now();
       ns.score = prev.score + 10;
       return ns;
     });
@@ -1262,6 +1280,7 @@ export function SolitaireGame({
         ...moving,
       ];
       ns.moves = prev.moves + 1;
+      ns.startTime = prev.startTime ?? Date.now();
       ns.score =
         prev.score +
         (moving.length > 1 ? moving.length * 2 : 5);
@@ -1336,11 +1355,7 @@ export function SolitaireGame({
     onViewDashboard && onViewDashboard();
 
   const victoryStats = useMemo(() => {
-    const time = gameState.endTime
-      ? Math.floor(
-          (gameState.endTime - gameState.startTime) / 1000,
-        )
-      : Math.floor((Date.now() - gameState.startTime) / 1000);
+    const time = elapsedGameSeconds(gameState.startTime, gameState.endTime);
     return {
       moves: gameState.moves,
       score: gameState.score,
@@ -1367,7 +1382,7 @@ export function SolitaireGame({
 
   return (
     <DndProvider backend={HTML5Backend}>
-      <div className="min-h-screen bg-[#232323] relative overflow-hidden">
+      <div className="game-room">
         <DragLayer />
         <VictoryDialog
           isOpen={gameState.gameWon}
@@ -1382,9 +1397,9 @@ export function SolitaireGame({
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="fixed top-4 left-1/2 transform -translate-x-1/2 z-40"
+            className="daily-banner"
           >
-            <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-6 py-2 rounded-full shadow-lg backdrop-blur-sm border border-purple-400/30">
+            <div className="pixel-notice">
               <div className="flex items-center gap-2">
                 <span className="text-lg">📅</span>
                 <span className="font-medium">
@@ -1484,6 +1499,7 @@ export function SolitaireGame({
           </motion.div>
         )}
 
+        <div className="game-layout">
         <GameControls
           gameState={gameState}
           onNewGame={initializeGame}
@@ -1501,13 +1517,11 @@ export function SolitaireGame({
         />
 
         <div
-          className="game-container box-border content-stretch flex flex-col items-center justify-start left-1/2 translate-x-[-50%] relative"
+          className="game-container"
           style={{
             gap: `calc(${66 * gameScale}px)`,
             width: `${tableauWidth}px`,
-            height: "90vh",
-            marginTop: "2vh",
-            paddingBottom: "120px",
+            minHeight: `${(2 * CARD_HEIGHT + 66 + Math.max(...gameState.tableau.map(column => tableauOffset(column, Math.max(0, column.length - 1))))) * gameScale}px`,
           }}
         >
           {/* Top Row */}
@@ -1519,19 +1533,21 @@ export function SolitaireGame({
             <div
               className="box-border content-stretch flex flex-row items-center justify-start pl-0 py-0 relative shrink-0"
               style={{
-                paddingRight: `calc(${69 * gameScale}px)`,
+                gap: `calc(${24 * gameScale}px)`,
               }}
             >
               {/* Deck */}
               <motion.div
-                className={`bg-[#000000] relative rounded-[42px] shrink-0 select-none ${gameState.gameWon || isAutoFinishing ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
+                className={`relative shrink-0 select-none ${gameState.gameWon || isAutoFinishing ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
+                role="button"
+                tabIndex={0}
+                aria-label={gameState.deck.length ? "Draw cards" : "Recycle deck"}
+                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); dealFromDeck(); } }}
                 onClick={dealFromDeck}
                 style={{
-                  width: `calc(${250 * gameScale}px)`,
-                  height: `calc(${380 * gameScale}px)`,
-                  marginRight: `calc(${-69 * gameScale}px)`,
-                  borderRadius: `calc(${42 * gameScale}px)`,
-                  WebkitUserDrag: "none",
+                  width: `calc(${CARD_WIDTH * gameScale}px)`,
+                  height: `calc(${CARD_HEIGHT * gameScale}px)`,
+                  borderRadius: `calc(${14 * gameScale}px)`,
                   WebkitTouchCallout: "none",
                   WebkitUserSelect: "none",
                   userSelect: "none",
@@ -1548,23 +1564,25 @@ export function SolitaireGame({
                 }
                 transition={{ duration: 0.15 }}
               >
-                <div
-                  className="absolute border-[#ffffff] border-solid inset-0 pointer-events-none shadow-[0px_2px_32px_0px_rgba(0,0,0,0.32)]"
-                  style={{
-                    borderWidth: `calc(${8 * gameScale}px)`,
-                    borderRadius: `calc(${42 * gameScale}px)`,
-                  }}
-                />
-                {gameState.deck.length === 0 && (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div
-                      className="border-2 border-dashed border-white/30 rounded-lg"
-                      style={{
-                        width: `calc(${64 * gameScale}px)`,
-                        height: `calc(${64 * gameScale}px)`,
-                        borderRadius: `calc(${8 * gameScale}px)`,
-                      }}
-                    />
+                {gameState.deck.length > 0 ? (
+                  <PixelCardArt faceUp={false} />
+                ) : (
+                  <div
+                    className="pixel-card-slot absolute inset-0 flex items-center justify-center pointer-events-none"
+                    style={{
+                      borderRadius: `calc(${14 * gameScale}px)`,
+                    }}
+                  >
+                    {gameState.waste.length > 0 && (
+                      <div
+                        className="border-2 border-dashed border-white/30 rounded-lg"
+                        style={{
+                          width: `calc(${64 * gameScale}px)`,
+                          height: `calc(${64 * gameScale}px)`,
+                          borderRadius: `calc(${14 * gameScale}px)`,
+                        }}
+                      />
+                    )}
                   </div>
                 )}
               </motion.div>
@@ -1573,132 +1591,61 @@ export function SolitaireGame({
               <div
                 className="box-border content-stretch flex flex-row items-start justify-start p-0 relative shrink-0"
                 style={{
-                  width: `calc(${250 * gameScale}px)`,
-                  marginRight: `calc(${-69 * gameScale}px)`,
+                  width: `calc(${CARD_WIDTH * gameScale}px)`,
                 }}
               >
                 {gameState.waste.length > 0 ? (
-                  <>
-                    {gameSettings.wasteDisplayMode === "3" ? (
-                      <>
-                        {gameState.waste
-                          .slice(-3)
-                          .map((card, index, visibleCards) => {
-                            const isTop =
-                              index === visibleCards.length - 1;
-                            const offset =
-                              index * (24 * gameScale);
-                            const isAnimating =
-                              autoMoveAnimations.has(card.id);
-                            const isHinted =
-                              hintHighlight?.cardId === card.id;
-                            return (
-                              <div
-                                key={card.id}
-                                className={`absolute ${isHinted ? "ring-4 ring-yellow-400 ring-opacity-60 animate-pulse" : ""}`}
-                                style={{
-                                  left: `calc(${offset}px)`,
-                                  zIndex: index + 1,
-                                  opacity: isAnimating ? 0 : 1,
-                                }}
-                                ref={
-                                  isTop
-                                    ? (el) =>
-                                        registerCardRef(
-                                          card.id,
-                                          el,
-                                        )
-                                    : undefined
-                                }
-                              >
-                                <PlayingCard
-                                  card={card}
-                                  isDraggable={
-                                    isTop &&
-                                    !isAnimating &&
-                                    !gameState.gameWon &&
-                                    !isAutoFinishing
-                                  }
-                                  scale={gameScale}
-                                  isAnimating={animatingCards.has(
-                                    card.id,
-                                  )}
-                                  getCardStack={getCardStack}
-                                  onClick={
-                                    isTop && !isAnimating
-                                      ? () =>
-                                          handleCardClick(card)
-                                      : undefined
-                                  }
-                                  style={{
-                                    pointerEvents:
-                                      isTop &&
-                                      !isAnimating &&
-                                      !gameState.gameWon &&
-                                      !isAutoFinishing
-                                        ? "auto"
-                                        : "none",
-                                    opacity: isTop ? 1 : 0.7,
-                                  }}
-                                />
-                              </div>
-                            );
-                          })}
-                      </>
-                    ) : (
-                      (() => {
-                        const top =
-                          gameState.waste[
-                            gameState.waste.length - 1
-                          ];
-                        const isAnimating =
-                          autoMoveAnimations.has(top.id);
-                        const isHinted =
-                          hintHighlight?.cardId === top.id;
-                        return (
-                          <div
-                            className={
-                              isHinted
-                                ? "ring-4 ring-yellow-400 ring-opacity-60 animate-pulse"
-                                : ""
-                            }
-                            style={{
-                              opacity: isAnimating ? 0 : 1,
-                            }}
-                            ref={(el) =>
-                              registerCardRef(top.id, el)
-                            }
-                          >
-                            <PlayingCard
-                              card={top}
-                              isDraggable={
-                                !isAnimating &&
-                                !gameState.gameWon &&
-                                !isAutoFinishing
-                              }
-                              scale={gameScale}
-                              isAnimating={animatingCards.has(
-                                top.id,
-                              )}
-                              getCardStack={getCardStack}
-                              onClick={
-                                !isAnimating
-                                  ? () => handleCardClick(top)
-                                  : undefined
-                              }
-                            />
-                          </div>
-                        );
-                      })()
-                    )}
-                  </>
+                  (() => {
+                    const top =
+                      gameState.waste[
+                        gameState.waste.length - 1
+                      ];
+                    const isAnimating =
+                      autoMoveAnimations.has(top.id);
+                    const isHinted =
+                      hintHighlight?.cardId === top.id;
+                    return (
+                      <div
+                        className={
+                          isHinted
+                            ? "ring-4 ring-yellow-400 ring-opacity-60 animate-pulse"
+                            : ""
+                        }
+                        style={{
+                          opacity: isAnimating ? 0 : 1,
+                        }}
+                        ref={(el) =>
+                          registerCardRef(top.id, el)
+                        }
+                      >
+                        <PlayingCard
+                          card={top}
+                          isDraggable={
+                            !isAnimating &&
+                            !gameState.gameWon &&
+                            !isAutoFinishing
+                          }
+                          scale={gameScale}
+                          isAnimating={animatingCards.has(
+                            top.id,
+                          )}
+                          getCardStack={getCardStack}
+                          onClick={
+                            !isAnimating
+                              ? () => handleCardClick(top)
+                              : undefined
+                          }
+                        />
+                      </div>
+                    );
+                  })()
                 ) : (
                   <div
-                    className="bg-gradient-to-b from-[#ffffff] from-[35.259%] opacity-[0.12] shrink-0 to-[#d7d7d7]"
+                    className="pixel-card-slot"
                     style={{
-                      width: `calc(${250 * gameScale}px)`,
-                      height: `calc(${380 * gameScale}px)`,
-                      borderRadius: `calc(${42 * gameScale}px)`,
+                      width: `calc(${CARD_WIDTH * gameScale}px)`,
+                      height: `calc(${CARD_HEIGHT * gameScale}px)`,
+                      borderRadius: `calc(${14 * gameScale}px)`,
                     }}
                   />
                 )}
@@ -1732,8 +1679,8 @@ export function SolitaireGame({
                   canDrop={() => true}
                   className="relative shrink-0"
                   style={{
-                    width: `calc(${250 * gameScale}px)`,
-                    height: `calc(${380 * gameScale}px)`,
+                    width: `calc(${CARD_WIDTH * gameScale}px)`,
+                    height: `calc(${CARD_HEIGHT * gameScale}px)`,
                   }}
                 >
                   <div
@@ -1775,9 +1722,9 @@ export function SolitaireGame({
                       })()
                     ) : (
                       <div
-                        className="bg-gradient-to-b from-[#ffffff] from-[35.259%] opacity-[0.12] shrink-0 to-[#d7d7d7] w-full h-full"
+                        className="pixel-card-slot w-full h-full"
                         style={{
-                          borderRadius: `calc(${42 * gameScale}px)`,
+                          borderRadius: `calc(${14 * gameScale}px)`,
                         }}
                       />
                     )}
@@ -1811,6 +1758,7 @@ export function SolitaireGame({
               />
             ))}
           </div>
+        </div>
         </div>
       </div>
     </DndProvider>
